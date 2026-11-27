@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#8852cf">
+<meta name="description" content="똥 부자 키우기 - 변기를 업그레이드하고 부자가 되어보세요!">
+<title>똥 부자 키우기 💩</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#f0eafa;font-family:system-ui,Arial,sans-serif;text-align:center;color:#292333}
+.game{max-width:540px;margin:auto;padding:20px;background:#fff;border-radius:24px;box-shadow:0 5px 22px #0002}
+h1{color:#7541a8;margin:5px 0 8px}
+.stats{display:flex;gap:7px;margin:16px 0}
+.stat{flex:1;min-width:0;padding:11px 4px;border-radius:12px;background:#f0eaff;font-size:12px}
+.stat strong{display:block;margin-top:7px;font-size:15px;overflow-wrap:anywhere}
+.scene{position:relative;height:340px;overflow:hidden;border-radius:20px;background:linear-gradient(#bde8ff 0%,#e9f9ff 75%,#a6d995 75%);isolation:isolate}
+.scene-label{position:absolute;top:10px;left:12px;font-size:13px;font-weight:800;color:#41647a}
+.character{position:absolute;width:155px;height:200px;left:50%;top:30px;transform:translateX(-50%);transform-origin:bottom center;z-index:3}
+.character svg{width:100%;height:100%}
+.bounce{animation:bounce .45s ease}
+@keyframes bounce{0%{transform:translateX(-50%) translateY(0)}35%{transform:translateX(-50%) translateY(-35px) rotate(-5deg)}65%{transform:translateX(-50%) translateY(7px) rotate(4deg)}100%{transform:translateX(-50%) translateY(0)}}
+.toilet{position:absolute;width:200px;height:150px;bottom:5px;left:50%;transform:translateX(-50%);z-index:2}
+.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-4deg)}75%{transform:translateX(-50%) rotate(4deg)}}
+.poop-emoji{position:absolute;left:50%;top:185px;z-index:5;font-size:34px;display:none;pointer-events:none;transform:translateX(-50%)}
+.poop-emoji.animate{display:block;animation:poopDrop .55s ease-in forwards}
+@keyframes poopDrop{0%{opacity:0;transform:translate(-50%,-5px) scale(.3)}20%{opacity:1;transform:translate(-50%,0) scale(1.25) rotate(-12deg)}60%{opacity:1;transform:translate(-50%,30px) scale(1)}100%{opacity:0;transform:translate(-50%,70px) scale(.7) rotate(20deg)}}
+button{border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.main{width:100%;margin-top:10px;background:#8852cf;color:white;font-size:18px}
+.poop-button{background:#ffc44d;color:#513300}
+.cooldown-info{margin-top:9px;font-size:13px;color:#7042a4;font-weight:800;min-height:20px}
+.message{min-height:34px;margin-top:10px;font-weight:800;color:#7042a4}
+.shop{margin-top:18px;padding:15px;background:#faf7ff;border-radius:15px;text-align:left}
+.shop h2{text-align:center;font-size:19px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid #e3ddeb}
+.item:last-child{border-bottom:0}
+.item button{background:#ffc44d;white-space:nowrap}
+.item button.owned{background:#ddd}
+.item button.potion{background:#55b8df;color:white}
+.item small{color:#6d6675;line-height:1.5}
+.overlay{display:none;position:absolute;inset:0;background:#000a;z-index:10;align-items:center;justify-content:center;padding:12px}
+.overlay-box{background:white;padding:22px;border-radius:20px;margin:10px;max-width:350px}
+.splash{display:none;position:absolute;inset:0;background:#9b6b42;z-index:7;opacity:.9}
+.explosion{display:none;position:absolute;inset:0;background:#0008;z-index:8;align-items:center;justify-content:center;font-size:90px}
+.ending-character{animation:leave 2s forwards}
+@keyframes leave{0%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(40px) translateY(0)}100%{transform:translateX(40px) translateY(65px)}}
+.potion-active{color:#1385bd}
+footer{font-size:12px;color:#777;margin-top:15px}
+@media(max-width:380px){body{padding:8px}.game{padding:12px}.stat strong{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>💩 똥 부자 키우기 💩</h1>
+  <p>최고의 변기를 구매하고 부자가 되어보자!</p>
+
+  <section class="stats" aria-label="게임 정보">
+    <div class="stat">💰 보유 돈<strong id="money">0원</strong></div>
+    <div class="stat">🚽 현재 변기<strong id="toiletName">기본 변기</strong></div>
+    <div class="stat">💵 1회 수익<strong id="income">10원</strong></div>
+  </section>
+
+  <section class="scene" aria-label="게임 장면">
+    <div class="scene-label">우리 집 화장실 🚽</div>
+    <div class="character" id="character">
+      <!-- 캐릭터 SVG: 흰색 채움과 검은색 외곽선 -->
+      <svg viewBox="0 0 500 650" xmlns="http://www.w3.org/2000/svg">
+        <path d="M150 118 Q215 65 305 50 Q385 48 444 105 Q505 170 425 220 Q390 253 332 275 Q240 315 140 270 Q55 250 62 185 Q65 140 150 118Z" fill="#fff" stroke="#080808" stroke-width="13" stroke-linejoin="round"/>
+        <g fill="none" stroke="#080808" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M150 118 Q210 65 280 53 Q305 50 325 72"/>
+          <path d="M62 220 Q93 170 165 157"/>
+          <path d="M62 220 Q38 270 110 291 Q160 305 190 260 Q210 226 170 222 Q110 220 35 275"/>
+          <path d="M420 218 Q390 165 340 158"/>
+          <path d="M420 218 Q460 264 414 300 Q380 319 350 288 Q330 260 360 239 Q395 213 420 218"/>
+          <path d="M280 190 Q290 245 245 245 Q220 245 218 216"/>
+        </g>
+        <path d="M188 285 Q135 298 135 350 Q133 380 183 378 L215 377 Q205 480 225 575 L290 475 L365 575 Q352 480 340 370 Q385 380 405 345 Q410 330 365 300" fill="#fff" stroke="#080808" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="poop-emoji" id="poopEmoji" aria-hidden="true">💩</div>
+
+    <svg class="toilet" id="toilet" viewBox="0 0 220 180" aria-label="변기">
+      <ellipse cx="110" cy="45" rx="82" ry="25" fill="#fff" stroke="#60798a" stroke-width="7"/>
+      <path d="M39 47 Q34 91 66 110 L154 110 Q188 90 181 47Z" fill="#e9f2f8" stroke="#60798a" stroke-width="7"/>
+      <path d="M70 106 Q60 135 76 151 L143 151 Q162 137 151 106Z" fill="#fff" stroke="#60798a" stroke-width="7"/>
+      <path d="M66 150 L155 150 L164 164 L57 164Z" fill="#b6c8d3" stroke="#60798a" stroke-width="5"/>
+      <ellipse cx="110" cy="48" rx="53" ry="12" fill="#a7d5eb"/>
+    </svg>
+
+    <div class="splash" id="splash"></div>
+    <div class="explosion" id="explosion">💥</div>
+
+    <div class="overlay" id="warning">
+      <div class="overlay-box">
+        <h2>⚠️ 경고!</h2>
+        <h3>밥 먹으면서 하지 마세요!</h3>
+        <p>식사 후 플레이를 추천합니다 😂</p>
+        <button class="main" id="confirmStart">확인! 게임 시작</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="endingScreen">
+      <div class="overlay-box">
+        <h1>💥 변기 대폭발! 💥</h1>
+        <p>울트라슈퍼제네럴 변기가 최후를 맞이했습니다!</p>
+        <button class="main" id="restartButton">다시 시작하기</button>
+      </div>
+    </div>
+  </section>
+
+  <button class="main" id="startButton">🎮 게임 시작</button>
+  <button class="main poop-button" id="poopButton" disabled>💩 똥 싸기!</button>
+  <div class="cooldown-info" id="cooldownInfo">기본 쿨타임: 0.6초</div>
+  <div class="message" id="message">게임 시작 버튼을 눌러주세요!</div>
+
+  <section class="shop">
+    <h2>🚽 변기 업그레이드 상점</h2>
+    <div id="shop"></div>
+    <hr>
+    <h2>🧪 특별 아이템 상점</h2>
+    <div class="item">
+      <div><strong>🧪 소화제</strong><br><small>20초 동안 쿨타임 0.1초!<br>가격: 500원</small></div>
+      <button class="potion" id="potionButton" disabled>500원 구매</button>
+    </div>
+    <div class="cooldown-info" id="potionStatus">소화제 효과: 비활성화</div>
+  </section>
+
+  <div id="endingArea" hidden>
+    <button class="main" style="background:#d44b38" id="finalButton">👑 최종 엔딩 보기</button>
+  </div>
+  <footer>💩 똥 부자 키우기 · 즐거운 플레이!</footer>
+</main>
+
+<script>
+"use strict";
+
+const toilets = [
+  {name:"기본 변기",price:0,income:10,color:"#e9f2f8",emoji:"🚽"},
+  {name:"황금 변기",price:100,income:30,color:"#ffda55",emoji:"✨"},
+  {name:"다이아 변기",price:500,income:100,color:"#7ce5ff",emoji:"💎"},
+  {name:"우주 변기",price:2000,income:350,color:"#a68bea",emoji:"🚀"},
+  {name:"전설의 변기",price:8000,income:1200,color:"#f3a2c9",emoji:"👑"},
+  {name:"갓 오브 변기",price:30000,income:5000,color:"#f8dc79",emoji:"🌟"},
+  {name:"울트라슈퍼제네럴 변기",price:100000,income:20000,color:"#c7a0ff",emoji:"🌌"}
+];
+
+const NORMAL_COOLDOWN = 600;
+const POTION_COOLDOWN = 100;
+const POTION_DURATION = 20000;
+const POTION_PRICE = 500;
+
+let money=0, level=0, started=false, ended=false;
+let lastPoopTime=0, potionEndTime=0;
+let potionTimer=null, cooldownTimer=null;
+
+const $ = id => document.getElementById(id);
+const format = n => Math.floor(n).toLocaleString("ko-KR")+"원";
+const potionActive = () => Date.now() < potionEndTime;
+const getCooldown = () => potionActive() ? POTION_COOLDOWN : NORMAL_COOLDOWN;
+
+function showWarning() {
+  if(!started) $("warning").style.display="flex";
+}
+
+function startGame() {
+  $("warning").style.display="none";
+  started=true;
+  $("startButton").disabled=true;
+  $("startButton").textContent="✅ 게임 진행 중";
+  $("message").textContent="게임 시작! 돈을 벌어보세요!";
+  render();
+}
+
+function poop() {
+  if(!started || ended) return;
+
+  const now=Date.now();
+  if(now-lastPoopTime < getCooldown()) return;
+  lastPoopTime=now;
+
+  money += toilets[level].income;
+
+  const character=$("character");
+  const toilet=$("toilet");
+  const poopEmoji=$("poopEmoji");
+
+  character.classList.remove("bounce");
+  toilet.classList.remove("shake");
+  poopEmoji.classList.remove("animate");
+  void character.offsetWidth;
+  void poopEmoji.offsetWidth;
+
+  character.classList.add("bounce");
+  toilet.classList.add("shake");
+  poopEmoji.classList.add("animate");
+
+  $("message").textContent="💩 뿅! +"+format(toilets[level].income)+" 획득!";
+  render();
+  updateCooldown();
+}
+
+function buyToilet(index) {
+  if(!started || ended || index!==level+1) return;
+  const t=toilets[index];
+  if(money<t.price) {
+    $("message").textContent="돈이 부족합니다!";
+    return;
+  }
+  money-=t.price;
+  level=index;
+  changeToiletColor(t.color);
+  $("message").textContent=t.emoji+" "+t.name+" 구매 성공!";
+  if(level===6) $("message").textContent="🌌 최종 변기 구매 완료! 엔딩이 열렸습니다!";
+  render();
+}
+
+function changeToiletColor(color) {
+  const shapes=$("toilet").querySelectorAll("path,ellipse");
+  shapes.forEach((el,i)=>{
+    if(i===0 || i===1) el.setAttribute("fill",color);
+  });
+}
+
+function buyPotion() {
+  if(!started || ended) return;
+  if(potionActive()) {
+    $("message").textContent="이미 소화제 효과가 적용 중입니다!";
+    return;
+  }
+  if(money<POTION_PRICE) {
+    $("message").textContent="소화제를 구매하려면 500원이 필요합니다!";
+    return;
+  }
+
+  money-=POTION_PRICE;
+  potionEndTime=Date.now()+POTION_DURATION;
+  $("message").textContent="🧪 소화제 사용! 20초 동안 쿨타임이 0.1초로 감소합니다!";
+  render();
+  updateCooldown();
+}
+
+function render() {
+  $("money").textContent=format(money);
+  $("toiletName").textContent=toilets[level].name;
+  $("income").textContent=format(toilets[level].income);
+  $("shop").innerHTML="";
+
+  toilets.forEach((t,i)=>{
+    const item=document.createElement("div");
+    item.className="item";
+
+    const info=document.createElement("div");
+    const title=document.createElement("strong");
+    title.textContent=t.emoji+" "+t.name;
+    const detail=document.createElement("small");
+    detail.textContent="수익: "+format(t.income);
+    info.append(title,document.createElement("br"),detail);
+
+    const button=document.createElement("button");
+    if(i<=level) {
+      button.textContent="보유 중";
+      button.className="owned";
+      button.disabled=true;
+    } else {
+      button.textContent=format(t.price);
+      button.disabled=!started || ended || money<t.price || i!==level+1;
+      button.addEventListener("click",()=>buyToilet(i));
+    }
+    item.append(info,button);
+    $("shop").append(item);
+  });
+
+  $("potionButton").disabled=!started || ended || money<POTION_PRICE || potionActive();
+  $("potionButton").textContent=potionActive()?"사용 중":"500원 구매";
+  $("endingArea").hidden=!(level===6 && !ended);
+}
+
+function updateCooldown() {
+  if(!started || ended) {
+    $("poopButton").disabled=true;
+    return;
+  }
+
+  const remaining=Math.max(0,getCooldown()-(Date.now()-lastPoopTime));
+  $("poopButton").disabled=remaining>0;
+  $("poopButton").textContent=remaining>0
+    ?"⏳ 기다려주세요! "+(remaining/1000).toFixed(1)+"초"
+    :"💩 똥 싸기! (+"+format(toilets[level].income)+")";
+
+  if(potionActive()) {
+    $("cooldownInfo").textContent="🧪 소화제 효과 중! 쿨타임 0.1초";
+    $("cooldownInfo").classList.add("potion-active");
+    $("potionStatus").textContent="🧪 소화제 남은 시간: "+Math.max(0,(potionEndTime-Date.now())/1000).toFixed(1)+"초";
+  } else {
+    $("cooldownInfo").textContent="기본 쿨타임: 0.6초";
+    $("cooldownInfo").classList.remove("potion-active");
+    $("potionStatus").textContent="소화제 효과: 비활성화";
+  }
+
+  $("potionButton").disabled=!started || ended || money<POTION_PRICE || potionActive();
+  $("potionButton").textContent=potionActive()?"사용 중":"500원 구매";
+}
+
+function finalEnding() {
+  if(level!==6 || ended) return;
+  ended=true;
+  $("endingArea").hidden=true;
+  $("poopButton").disabled=true;
+  $("potionButton").disabled=true;
+  $("message").textContent="캐릭터가 변기에서 내려옵니다...";
+  $("character").classList.add("ending-character");
+
+  setTimeout(()=>{$("message").textContent="🚽 물을 내립니다...";},1000);
+  setTimeout(()=>{
+    $("splash").style.display="block";
+    $("message").textContent="콰아아아앙!!!";
+  },2300);
+  setTimeout(()=>{
+    $("explosion").style.display="flex";
+    $("endingScreen").style.display="flex";
+  },3000);
+}
+
+function restartGame() {
+  money=0;
+  level=0;
+  started=false;
+  ended=false;
+  lastPoopTime=0;
+  potionEndTime=0;
+
+  $("endingScreen").style.display="none";
+  $("explosion").style.display="none";
+  $("splash").style.display="none";
+  $("character").classList.remove("ending-character","bounce");
+  $("toilet").classList.remove("shake");
+  $("poopEmoji").classList.remove("animate");
+  $("warning").style.display="none";
+
+  $("startButton").disabled=false;
+  $("startButton").textContent="🎮 게임 시작";
+  $("message").textContent="게임 시작 버튼을 눌러주세요!";
+  changeToiletColor("#e9f2f8");
+  render();
+  updateCooldown();
+}
+
+$("startButton").addEventListener("click",showWarning);
+$("confirmStart").addEventListener("click",startGame);
+$("poopButton").addEventListener("click",poop);
+$("potionButton").addEventListener("click",buyPotion);
+$("finalButton").addEventListener("click",finalEnding);
+$("restartButton").addEventListener("click",restartGame);
+
+render();
+updateCooldown();
+cooldownTimer=setInterval(updateCooldown,50);
+</script>
+</body>
+</html>
